@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A股模拟器</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d23;--mu:#6b7280;--bd:#e5e7eb;--up:#d93025;--dn:#1e8e3e;--ac:#2563eb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1b1e25;--tx:#e8eaed;--mu:#9aa0a6;--bd:#2c303a;--up:#ff6b61;--dn:#4cc26a;--ac:#6ea0ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1b1e25;--tx:#e8eaed;--mu:#9aa0a6;--bd:#2c303a;--up:#ff6b61;--dn:#4cc26a;--ac:#6ea0ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.brand{font-weight:800;font-size:17px}
+.k{color:var(--mu);font-size:12px}.v{font-weight:700;font-size:17px}
+.grow{flex:1;min-width:140px}
+.prog{height:5px;background:var(--bd);border-radius:3px;overflow:hidden;margin-top:4px}.prog i{display:block;height:100%;background:var(--ac)}
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+.rh{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.rh .p{font-size:22px;font-weight:700}
+.ind{font-size:12px;color:var(--ac);border:1px solid var(--ac);border-radius:4px;padding:0 6px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.st{display:flex;gap:6px 16px;flex-wrap:wrap;margin:4px 0;font-size:12px;color:var(--mu)}.st b{color:var(--tx);font-size:15px;font-weight:600}
+canvas{width:100%;display:block;aspect-ratio:1000/330;cursor:grab;touch-action:pan-y;user-select:none}
+canvas:active{cursor:grabbing}
+.bt{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:center}
+.bt .k{text-align:center}
+button{padding:9px 6px;border:0;border-radius:8px;font-size:14px;cursor:pointer;color:#fff;background:var(--ac)}
+button.b{background:var(--up)}button.s{background:var(--dn)}button.g{background:var(--bd);color:var(--tx)}
+button.mini{padding:1px 8px;font-size:12px}
+button:disabled{opacity:.3;cursor:not-allowed}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20;overflow:auto}
+.modal{background:var(--card);border-radius:14px;padding:22px;max-width:520px;width:100%}
+.modal table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}.modal td,.modal th{padding:5px 4px;border-bottom:1px solid var(--bd);text-align:right}.modal td:first-child,.modal th:first-child{text-align:left}
+.logo{display:flex;align-items:center;gap:12px}
+.logo h1{margin:0;font-size:28px;letter-spacing:1px}
+.slogan{font-size:17px;font-weight:600;margin:10px 0 2px;color:var(--up)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.seg button{background:var(--bg);color:var(--tx);border:2px solid var(--bd);padding:8px 16px}
+.seg button.sel{border-color:var(--ac);color:var(--ac);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:4px;min-width:200px}.cal i{font-style:normal;text-align:center;font-size:11px;padding:2px 0;border-radius:4px;background:var(--bd);color:var(--mu)}.cal i.done{background:var(--ac);color:#fff;opacity:.5}.cal i.now{background:var(--ac);color:#fff;font-weight:700}
+.bar{gap:10px 20px;padding:10px 16px;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.brand{white-space:nowrap;font-size:18px}
+.time{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap;background:var(--bg);border:1px solid var(--bd);border-radius:999px;padding:4px 14px;font-size:15px}
+.stats{display:flex;gap:6px 26px;flex:1;flex-wrap:wrap;justify-content:center}
+.stat{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}
+.ctl{display:flex;gap:6px;margin-left:auto}
+.ctl button{border-radius:999px;padding:8px 16px}
+#pl{min-width:92px}
+@media(max-width:700px){.stats{justify-content:flex-start;flex-basis:100%;order:3}}
+.hide{display:none}
+.note{color:var(--mu);font-size:12px;margin-top:10px}
+kbd{font:12px monospace;border:1px solid var(--bd);border-radius:4px;padding:0 4px;background:var(--card)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#222;color:#fff;padding:6px 14px;border-radius:18px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+#toast.on{opacity:.92}
+</style></head><body><div class="wrap">
+<div class="bar">
+ <span class="brand">📈 A股模拟器</span>
+ <span class="time"><b>第 <span id="day"></span> 年 · <span id="cal"></span></b><span class="k">/ 共 <span id="yrs"></span> 年</span></span>
+ <div class="stats">
+  <div class="stat"><span class="k">总资产</span><span class="v" id="tot"></span></div>
+  <div class="stat"><span class="k">总收益</span><span class="v" id="ret"></span></div>
+  <div class="stat"><span class="k">持仓市值（仓位）</span><span class="v" id="cash"></span></div>
+ </div>
+ <div class="ctl"><button id="pl">▶ 开盘</button><button class="g" id="sp" title="切换倍速（Tab）">1x</button></div>
+</div>
+<div class="rows" id="rows"></div>
+<p class="note"><kbd>空格</kbd> 暂停/继续 · <kbd>Tab</kbd> 切换倍速 · 买 <kbd>B</kbd>+数字，卖 <kbd>S</kbd>+数字（<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> = 第一只的 1/5/20万，<kbd>4</kbd><kbd>5</kbd><kbd>6</kbd> = 第二只；按住 B 连点数字可连续买入，也可先点 B 再点数字）· 图上拖动或 <kbd>←</kbd><kbd>→</kbd> 查看历史（默认显示本年和去年）</p>
+<p class="note">初始100万，无杠杆，不设涨跌停和T+1，按整股成交；持仓成本价按券商习惯用摊薄成本（已卖出的盈亏计入），累计盈亏在清仓前一直累计，清仓后清零；手续费万3，卖出另收印花税万5；红涨绿跌。走势取自2019–2023年真实A股走势的示意重构，起始价随机、按后复权口径，非精确行情。</p>
+</div>
+<div id="toast"></div>
+<div class="mask hide" id="st"><div class="modal" id="stc"></div></div>
+<div class="mask hide" id="md"><div class="modal" id="mc"></div></div>
+<script>
+const STOCKS=[
+{name:'贵州茅台',code:'600519',ind:'消费',vol:'高',a:[590,790,900,1100,1130,1050,1450,1700,1998,2000,2100,1750,2050,1700,1900,1800,1730,1850,1750,1800,1700]},
+{name:'比亚迪',code:'002594',ind:'汽车',vol:'高',a:[43,55,52,48,55,50,78,130,150,200,230,250,270,270,300,270,260,245,260,240,220]},
+{name:'紫金矿业',code:'601899',ind:'资源',vol:'低',a:[3.0,3.7,3.6,3.7,4.0,3.9,5.2,5.8,6.4,8.0,10.0,10.0,9.0,11.0,9.5,9.0,10.0,11.0,11.0,12.0,13.0]},
+{name:'中国中免',code:'601888',ind:'消费',vol:'高',a:[48,70,80,88,95,85,140,190,215,260,265,250,215,190,215,190,205,240,225,160,90]},
+{name:'招商银行',code:'600036',ind:'金融',vol:'低',a:[26,31,33,33,37,33,34,38,48,53,54,52,52,46,40,33,35,33,33,31,31]},
+{name:'美的集团',code:'000333',ind:'制造',vol:'高',a:[38,50,52,55,60,52,65,78,85,90,80,62,57,52,55,50,48,52,56,56,55]},
+{name:'中国平安',code:'601318',ind:'金融',vol:'高',a:[55,85,87,83,85,73,80,80,83,74,70,55,52,48,52,40,46,49,47,47,41]},
+{name:'海螺水泥',code:'600585',ind:'建材',vol:'低',a:[32,37,40,40,44,45,45,48,50,45,38,35,37,38,35,30,27,27,24,25,23]},
+{name:'万科A',code:'000002',ind:'房地产',vol:'低',a:[22,29,28,28,29,26,27,29,28,27,28,22,19,20,19,16,16,16,13,12,10]},
+{name:'恒瑞医药',code:'600276',ind:'医药',vol:'低',a:[60,72,70,78,85,85,95,92,85,75,68,55,52,48,45,42,42,45,42,40,33]}];
+const INDS=[['消费','🍷'],['金融','🏦'],['汽车','🚗'],['资源','⛏️'],['制造','🏭'],['建材','🧱'],['房地产','🏠'],['医药','💊']];
+const CASH0=1e6,FEE=0.0003,TAX=0.0005,TIERS=[1,5,20],COLORS=['#2563eb','#f59e0b'],SUB=4,N=52*SUB,DAYMS=90000,WIN=104;
+const $=id=>document.getElementById(id),r2=x=>Math.round(x*100)/100,fm=x=>Math.round(x).toLocaleString('zh-CN'),w$=x=>Math.round(x/1e4);
+const sg=x=>(x>=0?'+':'')+x;
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const nrm=r=>Math.sqrt(-2*Math.log(r()||1e-9))*Math.cos(2*Math.PI*r());
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const PL=6,PR=58;
+let mode=null,modeT=null;const hold={};
+let G=null,timer=null,speed=1,cfg={years:3,count:2,vol:'any',inds:[]},toastT=null;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1500)}
+function build(s,seed,start,y0,years){
+  const r=rng(seed),L=[Math.log(s.a[0])],m=s.vol==='高'?1.35:0.7;
+  for(let q=0;q<20;q++){const a=Math.log(s.a[q]),b=Math.log(s.a[q+1]),w=[0];
+    for(let i=1;i<=13;i++)w.push(w[i-1]+nrm(r)*0.03*m);
+    for(let i=1;i<=13;i++)L.push(a+(b-a)*i/13+w[i]-w[13]*i/13)}
+  const days=[];let prev=start;
+  for(let y=y0;y<y0+years;y++){
+    const wk=[];for(let i=0;i<=52;i++)wk.push(prev*Math.exp(L[52*y+i]-L[52*y]));
+    const out=[];
+    for(let j=0;j<52;j++){
+      const w=[0];for(let k=1;k<=SUB;k++)w.push(w[k-1]+nrm(r)*0.0155*m);
+      for(let k=0;k<SUB;k++){const f=k/SUB,lv=Math.log(wk[j])*(1-f)+Math.log(wk[j+1])*f;
+        out.push(r2(Math.exp(lv+w[k]-w[SUB]*k/SUB)))}
+    }
+    out.push(r2(wk[52]));out[0]=prev;days.push(out);prev=out[N];
+  }
+  return days;
+}
+function showStart(){
+  pause();$('md').classList.add('hide');$('st').classList.remove('hide');
+  const c=cfg,avail=[...new Set(STOCKS.filter(s=>c.vol==='any'||s.vol===c.vol).map(s=>s.ind))];
+  $('stc').innerHTML=`<div class="logo"><svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" rx="15" fill="#1f2a44"/>
+   <g stroke-width="2.5" stroke-linecap="round"><line x1="14" y1="16" x2="14" y2="42" stroke="#ff6b61"/><rect x="10.5" y="22" width="7" height="13" fill="#ff6b61" stroke="none"/>
+   <line x1="26" y1="24" x2="26" y2="46" stroke="#4cc26a"/><rect x="22.5" y="29" width="7" height="12" fill="#4cc26a" stroke="none"/>
+   <line x1="38" y1="12" x2="38" y2="38" stroke="#ff6b61"/><rect x="34.5" y="16" width="7" height="15" fill="#ff6b61" stroke="none"/>
+   <line x1="50" y1="8" x2="50" y2="30" stroke="#ff6b61"/><rect x="46.5" y="11" width="7" height="12" fill="#ff6b61" stroke="none"/></g></svg>
+   <h1>A股模拟器</h1></div>
+  <div class="slogan">体验真实股票的刺激</div>
+  <div class="k" style="margin-bottom:14px">真实A股历史走势，只看周K线，凭感觉买卖。通关之前，没人知道你买的是谁。</div>
+  <b>模拟年限</b><div class="seg" id="sy">${[1,3].map(y=>`<button data-y="${y}" class="${c.years===y?'sel':''}">${y} 年</button>`).join('')}</div>
+  <b>股票数量</b><div class="seg" id="sc">${[1,2].map(y=>`<button data-c="${y}" class="${c.count===y?'sel':''}">${y} 只</button>`).join('')}</div>
+  <b>波动偏好</b> <span class="k">（高波动涨跌更剧烈，低波动更平稳）</span><div class="seg" id="sv">${[['any','不限'],['高','🔥 高波动'],['低','🌿 低波动']].map(([v,n])=>`<button data-v="${v}" class="${c.vol===v?'sel':''}">${n}</button>`).join('')}</div>
+  <b>行业偏好</b> <span class="k">（可选，不选则随机；最多 ${c.count} 个）</span><div class="seg" id="si">${INDS.map(([n,e])=>`<button data-n="${n}" ${avail.includes(n)?'':'disabled'} class="${c.inds.includes(n)?'sel':''}">${e} ${n}</button>`).join('')}</div>
+  <button id="go0" style="width:100%;padding:12px;font-size:16px">开始交易（Enter）</button>`;
+  $('sy').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.years=+b.dataset.y;showStart()});
+  $('sc').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.count=+b.dataset.c;cfg.inds=cfg.inds.slice(-cfg.count);showStart()});
+  $('sv').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.vol=b.dataset.v;cfg.inds=cfg.inds.filter(n=>STOCKS.some(s=>s.ind===n&&(cfg.vol==='any'||s.vol===cfg.vol)));showStart()});
+  $('si').querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;
+    cfg.inds=cfg.inds.includes(n)?cfg.inds.filter(x=>x!==n):[...cfg.inds,n].slice(-cfg.count);showStart()});
+  $('go0').onclick=newGame;
+}
+function pickStocks(){
+  const ch=[],pool=STOCKS.map((s,i)=>i).filter(i=>cfg.vol==='any'||STOCKS[i].vol===cfg.vol);
+  cfg.inds.forEach(ind=>{const cand=pool.filter(i=>STOCKS[i].ind===ind&&!ch.includes(i));if(cand.length)ch.push(shuf(cand)[0])});
+  while(ch.length<cfg.count)ch.push(shuf(pool.filter(i=>!ch.includes(i)))[0]);
+  return shuf(ch);
+}
+function newGame(){
+  pause();$('md').classList.add('hide');$('st').classList.add('hide');
+  const order=pickStocks(),years=cfg.years,y0=Math.floor(Math.random()*(6-years)),seed=Date.now()%1e6;
+  const starts=order.map(()=>r2(8+Math.random()*292));
+  G={day:0,t:0,off:0,cash:CASH0,order,n:order.length,years,y0,paths:order.map((o,i)=>build(STOCKS[o],seed+i*97,starts[i],y0,years)),
+    pos:order.map(()=>({sh:0,net:0,buy:0})),dayStart:CASH0,modal:false};
+  buildUI();$('pl').textContent='▶ 开盘';render();toast('点「开盘」或按空格开始');
+}
+const lab=i=>'股票'+'AB'[i];
+const arr=i=>G.paths[i][G.day],P=i=>arr(i)[G.t],PC=i=>arr(i)[0];
+const wkNo=()=>Math.min(52,Math.floor(G.t/SUB)+1);
+const slotsN=()=>Math.min(WIN,52*(G.day+1)),maxOff=()=>Math.max(0,52*(G.day+1)-slotsN());
+function buildUI(){
+  $('rows').innerHTML=G.order.map((o,i)=>`<div class="row"><div>
+   <div class="rh"><b>${lab(i)}</b><span class="ind">${STOCKS[o].ind}</span><span class="ind">${STOCKS[o].vol}波动</span><span class="p" id="p${i}"></span><span id="c${i}"></span><button class="g mini hide" id="bk${i}">↩ 最新</button></div>
+   <div class="st" id="s${i}"></div>
+   <canvas id="cv${i}" width="1000" height="330"></canvas></div>
+   <div class="bt"><div class="k up">买入</div><div class="k dn">卖出</div>
+   ${TIERS.map((n,k)=>`<button class="b" data-a="b" data-i="${i}" data-n="${n}" title="快捷键 B+${i*3+k+1}">${n}万</button><button class="s" data-a="s" data-i="${i}" data-n="${n}" title="快捷键 S+${i*3+k+1}">${n}万</button>`).join('')}
+   </div></div>`).join('');
+  $('rows').querySelectorAll('.bt button').forEach(b=>b.onclick=()=>b.dataset.a==='b'?buy(+b.dataset.i,b.dataset.n):sell(+b.dataset.i,b.dataset.n));
+  G.order.forEach((o,i)=>{const cv=$('cv'+i);let d=null;
+    $('bk'+i).onclick=()=>{G.off=0;render()};
+    cv.onpointerdown=e=>{d={x:e.clientX,off:G.off};cv.setPointerCapture(e.pointerId)};
+    cv.onpointermove=e=>{if(!d)return;const rc=cv.getBoundingClientRect(),pw=rc.width*(1000-PL-PR)/1000/slotsN();
+      const v=Math.max(0,Math.min(maxOff(),Math.round(d.off+(e.clientX-d.x)/pw)));if(v!==G.off){G.off=v;render()}};
+    cv.onpointerup=cv.onpointercancel=()=>{d=null};
+    cv.onwheel=e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();G.off=Math.max(0,Math.min(maxOff(),G.off+Math.sign(e.deltaX)*3));render()}};
+  });
+}
+function buy(i,n){
+  if(G.modal)return;
+  const p=P(i);let sh=Math.floor(+n*1e4/p);
+  if(sh*p*(1+FEE)>G.cash)sh=Math.floor(G.cash/(p*(1+FEE)));
+  if(sh<1)return toast('资金不足');
+  const cost=sh*p,fee=Math.max(5,cost*FEE);
+  if(cost+fee>G.cash)return toast('资金不足');
+  G.cash-=cost+fee;const o=G.pos[i];o.net+=cost+fee;o.buy+=cost+fee;o.sh+=sh;
+  toast(`买入 ${lab(i)} ${fm(sh)}股 @${p.toFixed(2)}`);render();
+}
+function sell(i,n){
+  if(G.modal)return;
+  const p=P(i),o=G.pos[i];
+  if(o.sh<=0)return toast(`${lab(i)}没有持仓`);
+  const sh=Math.min(o.sh,Math.floor(+n*1e4/p));
+  if(sh<=0)return toast('持仓不足一股');
+  const amt=sh*p,fee=Math.max(5,amt*FEE)+amt*TAX;
+  o.net-=amt-fee;o.sh-=sh;G.cash+=amt-fee;if(o.sh<=0){o.sh=0;o.net=0;o.buy=0}
+  toast(`卖出 ${lab(i)} ${fm(sh)}股 @${p.toFixed(2)}`);render();
+}
+const mvAll=()=>G.pos.reduce((s,o,i)=>s+o.sh*P(i),0),total=()=>G.cash+mvAll();
+function render(){
+  const t=total(),ret=t/CASH0-1;
+  $('day').textContent=G.day+1;$('yrs').textContent=G.years;const mo=Math.min(12,Math.ceil(wkNo()*12/52));$('cal').textContent=mo+' 月';
+  $('tot').textContent=fm(t);const re=$('ret');re.textContent=sg((ret*100).toFixed(2))+'%';re.className='v '+(ret>=0?'up':'dn');
+  $('cash').textContent=fm(mvAll())+' ('+(mvAll()/t*100).toFixed(0)+'%)';
+  G.order.forEach((o,i)=>{const p=P(i),ch=p/PC(i)-1,cu=p/G.paths[i][0][0]-1,ps=G.pos[i],pl=ps.sh?ps.sh*p-ps.net:0,c=pl>=0?'up':'dn';
+    $('p'+i).innerHTML=`<span class="${ch>=0?'up':'dn'}">${p.toFixed(2)}</span>`;
+    $('c'+i).innerHTML=`<span class="${cu>=0?'up':'dn'}">累计 ${sg((cu*100).toFixed(1))}%</span> <span class="${ch>=0?'up':'dn'}">本年 ${sg((ch*100).toFixed(1))}%</span>`;
+    $('s'+i).innerHTML=ps.sh?`<span>仓位 <b>${(ps.sh*p/t*100).toFixed(0)}%</b></span><span>市值 <b>${w$(ps.sh*p)}万</b></span><span>成本价 <b>${(ps.net/ps.sh).toFixed(2)}</b></span><span>累计盈亏 <b class="${c}">${sg(w$(pl))}万 (${sg((pl/ps.buy*100).toFixed(1))}%)</b></span>`:'<span>空仓</span>';
+    $('bk'+i).classList.toggle('hide',G.off===0);
+    draw(i)});
+}
+function draw(i){
+  const cv=$('cv'+i),c=cv.getContext('2d'),W=cv.width,H=cv.height,cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const slots=slotsN(),end=52*(G.day+1),start=end-slots-G.off,tot=G.day*52+wkNo(),cd=[];
+  for(let g=Math.max(0,start);g<Math.min(tot,end-G.off);g++){const d=Math.floor(g/52),a=G.paths[i][d],s=(g%52)*SUB,e=d===G.day?Math.min(s+SUB,G.t):s+SUB;let hi=-1e9,lo=1e9;for(let k=s;k<=e;k++){hi=Math.max(hi,a[k]);lo=Math.min(lo,a[k])}cd.push({g,o:a[s],c:a[e],h:hi,l:lo})}
+  let hi=-1e9,lo=1e9;cd.forEach(d=>{hi=Math.max(hi,d.h);lo=Math.min(lo,d.l)});if(!cd.length){hi=PC(i);lo=PC(i)}
+  const pad=Math.max((hi-lo)*.08,hi*.01);hi+=pad;lo=Math.max(lo-pad,0);
+  const pT=8,pB=20,w=W-PL-PR,h=H-pT-pB,Y=v=>pT+(hi-v)/(hi-lo)*h,X=g=>PL+(g-start+.5)/slots*w,bw=Math.max(2,w/slots*.65);
+  c.clearRect(0,0,W,H);c.font='12px sans-serif';c.lineWidth=1;
+  c.setLineDash([3,5]);c.strokeStyle=col('--bd');
+  for(let y=0;y<G.years&&y<=G.day;y++){const g=y*52;if(y>0&&g>start&&g<start+slots){const x=PL+(g-start)/slots*w;c.beginPath();c.moveTo(x,pT);c.lineTo(x,pT+h);c.stroke()}}
+  const p0=PC(i);if(p0>lo&&p0<hi){c.strokeStyle=col('--mu');c.beginPath();c.moveTo(PL,Y(p0));c.lineTo(PL+w,Y(p0));c.stroke()}
+  c.setLineDash([]);c.fillStyle=col('--mu');c.textAlign='left';
+  [[hi,pT+10],[lo,pT+h-2]].forEach(([v,y])=>c.fillText(v.toFixed(1),PL+w+4,y));
+  c.textAlign='center';for(let y=0;y<=G.day;y++){const gc=y*52+26;if(gc>=start&&gc<start+slots)c.fillText('第'+(y+1)+'年',PL+(gc-start)/slots*w,H-4)}
+  cd.forEach(d=>{const up=d.c>=d.o,cl=col(up?'--up':'--dn'),x=X(d.g);
+    c.strokeStyle=cl;c.fillStyle=cl;c.beginPath();c.moveTo(x,Y(d.h));c.lineTo(x,Y(d.l));c.stroke();
+    const y1=Y(Math.max(d.o,d.c)),y2=Y(Math.min(d.o,d.c));c.fillRect(x-bw/2,y1,bw,Math.max(1.5,y2-y1))});
+  const cur=P(i);if(G.off===0){const lc=col(cur>=PC(i)?'--up':'--dn');c.strokeStyle=lc;c.setLineDash([2,3]);c.beginPath();c.moveTo(PL,Y(cur));c.lineTo(PL+w,Y(cur));c.stroke();c.setLineDash([]);
+    c.fillStyle=lc;c.textAlign='left';c.fillText(cur.toFixed(2),PL+w+4,Math.max(pT+24,Math.min(pT+h-14,Y(cur)+4)))}
+}
+function iv(){return DAYMS/N/speed}
+function step(){G.t=Math.min(N,G.t+1);render();if(G.t>=N)dayEnd()}
+function play(){if(!G||timer||G.modal)return;timer=setInterval(step,iv());$('pl').textContent='⏸ 暂停'}
+function pause(){clearInterval(timer);timer=null;if(G)$('pl').textContent='▶ 继续'}
+function toggle(){if(!G||G.modal||G.t>=N)return;timer?pause():play()}
+function setSpeed(v){speed=v;$('sp').textContent=v+'x';if(timer){clearInterval(timer);timer=setInterval(step,iv())}}
+function dayEnd(){
+  pause();$('pl').textContent='已收盘';G.off=0;
+  if(G.day===G.years-1)return settle();
+  const t=total();G.modal=true;
+  const rows=G.order.map((o,i)=>{const ch=P(i)/PC(i)-1;return `<tr><td>${lab(i)}（${STOCKS[o].ind}）</td><td>${P(i).toFixed(2)}</td><td class="${ch>=0?'up':'dn'}">${sg((ch*100).toFixed(2))}%</td></tr>`}).join('');
+  const dd=t-G.dayStart;
+  $('mc').innerHTML=`<h2 style="margin:0">第 ${G.day+1} 年收盘</h2>
+  <p>本年盈亏：<b class="${dd>=0?'up':'dn'}">${sg(fm(dd))} 元</b>　总资产 ${fm(t)} 元（累计 ${sg(((t/CASH0-1)*100).toFixed(2))}%）</p>
+  <table><tr><th>股票</th><th>年末价</th><th>年内涨跌</th></tr>${rows}</table>
+  <p class="k">还剩 ${G.years-1-G.day} 年，是否继续？</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">继续第 ${G.day+2} 年 ➜（Enter）</button><button class="g" id="quit">现在结算离场</button></div>`;
+  $('md').classList.remove('hide');
+  $('go').onclick=()=>{$('md').classList.add('hide');G.modal=false;G.day++;G.t=0;G.off=0;G.dayStart=t;render();$('pl').textContent='▶ 开盘'};
+  $('quit').onclick=()=>{$('md').classList.add('hide');G.modal=false;settle()};
+}
+function settle(){
+  G.t=N;G.modal=true;G.off=0;render();
+  const t=total(),ret=t/CASH0-1,n=G.day+1,hold=G.paths.map(p=>p[G.day][N]/p[0][0]-1),y1=2019+G.y0,y2=2018+G.y0+n;
+  const ew=hold.reduce((s,v)=>s+v,0)/G.n,rank=ret>=0.15?'🏆 股神附体':ret>=0.05?'👍 稳健老手':ret>=0?'🙂 小有所获':ret>=-0.05?'😅 手续费教育':'💸 韭菜毕业';
+  const rows=G.order.map((o,i)=>{const s=STOCKS[o];
+    return `<tr><td>${lab(i)} = ${s.name}（${s.code}）</td><td class="${hold[i]>=0?'up':'dn'}">${sg((hold[i]*100).toFixed(1))}%</td></tr>`}).join('');
+  $('mc').innerHTML=`<h2 style="margin:0">成绩结算</h2>
+  <p style="font-size:26px;margin:8px 0" class="${ret>=0?'up':'dn'}"><b>${sg((ret*100).toFixed(2))}%</b> · ${fm(t)} 元</p>
+  <p>评价：${rank}（全程拿着不动：${sg((ew*100).toFixed(1))}%）</p>
+  <table><tr><th>身份揭晓（${y1}~${y2}年）</th><th>期间涨跌</th></tr>${rows}</table>
+  <button id="again">再来一局（Enter）</button>`;
+  $('md').classList.remove('hide');$('again').onclick=showStart;
+}
+$('pl').onclick=toggle;
+$('sp').onclick=()=>setSpeed(speed%3+1);
+document.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')e.target.blur()});
+document.addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!$('st').classList.contains('hide')){if(e.key==='Enter'){e.preventDefault();newGame()}return}
+  if(!G)return;
+  if(G.modal){if(e.key==='Enter'){e.preventDefault();const b=$('go')||$('again');if(b)b.click()}return}
+  if(e.code==='Space'){e.preventDefault();toggle();return}
+  if(e.key==='Tab'){e.preventDefault();setSpeed(speed%3+1);return}
+  if(e.key==='ArrowLeft'){e.preventDefault();G.off=Math.min(maxOff(),G.off+4);render();return}
+  if(e.key==='ArrowRight'){e.preventDefault();G.off=Math.max(0,G.off-4);render();return}
+  if(e.code==='KeyB'||e.code==='KeyS'){e.preventDefault();hold[e.code]=1;mode=e.code==='KeyB'?'b':'s';clearTimeout(modeT);modeT=setTimeout(()=>{mode=null},1500);
+    toast((mode==='b'?'买入':'卖出')+'：按 '+(G.n>1?'1-3（第一只）/ 4-6（第二只）':'1-3')+' 选档位 1/5/20万');return}
+  const m=e.code.match(/^(Digit|Numpad)([1-6])$/);
+  if(m&&mode){const d=+m[2]-1,i=Math.floor(d/3),k=d%3;if(i<G.n){e.preventDefault();(mode==='b'?buy:sell)(i,TIERS[k]);if(!hold.KeyB&&!hold.KeyS)mode=null}}
+});
+document.addEventListener('keyup',e=>{delete hold[e.code]});
+addEventListener('blur',()=>{for(const k in hold)delete hold[k]});
+showStart();
+</script></body></html>
