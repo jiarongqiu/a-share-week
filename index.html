@@ -38,7 +38,8 @@ button:disabled{opacity:.3;cursor:not-allowed}
 .logo h1{margin:0;font-size:28px;letter-spacing:1px}
 .slogan{font-size:17px;font-weight:600;margin:10px 0 2px;color:var(--up)}
 .seg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
-.stock-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 14px}.stock-card{border:2px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);text-align:left;padding:10px;min-height:92px}.stock-card.sel{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 20%,transparent)}.stock-card b{font-size:16px}.stock-card small{display:block;color:var(--mu);margin-top:3px}.stock-card .risk{color:var(--up)}.stock-card .risk.low{color:var(--dn)}
+.stock-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 16px}.stock-card{position:relative;min-height:112px;padding:0;border:0;background:transparent;color:var(--tx);perspective:700px}.stock-card .card-inner{position:relative;width:100%;height:100%;min-height:112px;transition:transform .5s;transform-style:preserve-3d}.stock-card.sel .card-inner{transform:rotateY(180deg)}.stock-card .card-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--bd);border-radius:13px;backface-visibility:hidden;overflow:hidden}.stock-card .card-front{background:linear-gradient(145deg,#273858,#151c2c);color:#f8d37a;box-shadow:0 5px 14px rgba(0,0,0,.2)}.stock-card .card-front:after{content:'';position:absolute;inset:7px;border:1px dashed rgba(248,211,122,.45);border-radius:9px}.stock-card .chest{font-size:30px;line-height:1}.stock-card .card-front small{color:#dbe5ff;margin-top:6px;z-index:1}.stock-card .card-back{transform:rotateY(180deg);background:linear-gradient(145deg,#355b91,#1f2a44);color:#fff;border-color:var(--ac);box-shadow:0 5px 14px rgba(37,99,235,.25)}.stock-card .card-back b{font-size:17px}.stock-card .card-back small{color:#dbe5ff;margin-top:4px}.stock-card:focus-visible{outline:3px solid var(--ac);outline-offset:3px}.stock-card:active{transform:translateY(2px)}
+@media(max-width:520px){.stock-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .seg button{background:var(--bg);color:var(--tx);border:2px solid var(--bd);padding:8px 16px}
 .seg button.sel{border-color:var(--ac);color:var(--ac);font-weight:600}
 .cal{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:4px;min-width:200px}.cal i{font-style:normal;text-align:center;font-size:11px;padding:2px 0;border-radius:4px;background:var(--bd);color:var(--mu)}.cal i.done{background:var(--ac);color:#fff;opacity:.5}.cal i.now{background:var(--ac);color:#fff;font-weight:700}
@@ -117,17 +118,16 @@ function build(s,seed,start,y0,years){
 }
 function showStart(){
   pause();$('md').classList.add('hide');$('st').classList.remove('hide');
-  const c=cfg;
+  const c=cfg;if(!c.deck||c.deck.length!==STOCKS.length)c.deck=shuf(STOCKS.map((_,i)=>i));
   $('stc').innerHTML=`<div class="logo"><svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" rx="15" fill="#1f2a44"/>
    <g stroke-width="2.5" stroke-linecap="round"><line x1="14" y1="16" x2="14" y2="42" stroke="#ff6b61"/><rect x="10.5" y="22" width="7" height="13" fill="#ff6b61" stroke="none"/>
    <line x1="26" y1="24" x2="26" y2="46" stroke="#4cc26a"/><rect x="22.5" y="29" width="7" height="12" fill="#4cc26a" stroke="none"/>
    <line x1="38" y1="12" x2="38" y2="38" stroke="#ff6b61"/><rect x="34.5" y="16" width="7" height="15" fill="#ff6b61" stroke="none"/>
    <line x1="50" y1="8" x2="50" y2="30" stroke="#ff6b61"/><rect x="46.5" y="11" width="7" height="12" fill="#ff6b61" stroke="none"/></g></svg>
    <h1>A股生存挑战</h1></div>
-  <div class="slogan">选一只股票，活过这一年</div>
-  <div class="k" style="margin-bottom:10px">默认模拟 1 年。点选 1～2 张股票卡片，看看你的判断能不能跑赢它。</div>
-  <b>模拟时长</b><div class="seg" id="sy"><button class="sel">1 年</button></div>
-  <b>选择股票 <span class="k">（${c.count} 只）</span></b><div class="stock-picker" id="stocks">${STOCKS.map((s,i)=>{const picked=c.picks.includes(i),risk=s.vol==='高'?'🔥 高波动':'🌿 低波动';return `<button class="stock-card ${picked?'sel':''}" data-i="${i}"><b>${s.name}</b><small>${s.code} · ${s.ind}</small><small class="risk ${s.vol==='低'?'low':''}">${risk} · ${s.vol==='高'?'涨跌更剧烈':'相对平稳'}</small></button>`}).join('')}</div>
+  <div class="slogan">打开宝箱，活过这一年</div>
+  <div class="k" style="margin-bottom:10px">挑选 1～2 个未知标的。股票身份暂不公开，直到结算时才会揭晓。</div>
+  <b>选择宝箱 <span class="k">（已选 ${c.count} 个）</span></b><div class="stock-picker" id="stocks">${c.deck.map((i,n)=>{const picked=c.picks.includes(i);return `<button class="stock-card ${picked?'sel':''}" data-i="${i}" aria-label="${picked?'已选择':'未知股票宝箱'} ${n+1}"><span class="card-inner"><span class="card-face card-front"><span class="chest">🧰</span><small>未知标的 ${String.fromCharCode(65+n)}</small></span><span class="card-face card-back"><b>宝箱已锁定</b><small>结算时揭晓身份</small></span></span></button>`}).join('')}</div>
   <button id="go0" style="width:100%;padding:12px;font-size:16px">开始交易（Enter）</button>`;
   $('stocks').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(cfg.picks.includes(i))cfg.picks=cfg.picks.filter(x=>x!==i);else if(cfg.picks.length<2)cfg.picks=[...cfg.picks,i];cfg.count=cfg.picks.length||1;showStart()});
   $('go0').onclick=newGame;
