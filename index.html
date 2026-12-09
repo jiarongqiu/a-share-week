@@ -38,6 +38,7 @@ button:disabled{opacity:.3;cursor:not-allowed}
 .logo h1{margin:0;font-size:28px;letter-spacing:1px}
 .slogan{font-size:17px;font-weight:600;margin:10px 0 2px;color:var(--up)}
 .seg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.stock-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 14px}.stock-card{border:2px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);text-align:left;padding:10px;min-height:92px}.stock-card.sel{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 20%,transparent)}.stock-card b{font-size:16px}.stock-card small{display:block;color:var(--mu);margin-top:3px}.stock-card .risk{color:var(--up)}.stock-card .risk.low{color:var(--dn)}
 .seg button{background:var(--bg);color:var(--tx);border:2px solid var(--bd);padding:8px 16px}
 .seg button.sel{border-color:var(--ac);color:var(--ac);font-weight:600}
 .cal{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:4px;min-width:200px}.cal i{font-style:normal;text-align:center;font-size:11px;padding:2px 0;border-radius:4px;background:var(--bd);color:var(--mu)}.cal i.done{background:var(--ac);color:#fff;opacity:.5}.cal i.now{background:var(--ac);color:#fff;font-weight:700}
@@ -94,7 +95,7 @@ const nrm=r=>Math.sqrt(-2*Math.log(r()||1e-9))*Math.cos(2*Math.PI*r());
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const PL=6,PR=58;
 let mode=null,modeT=null;const hold={};
-let G=null,timer=null,speed=1,cfg={years:3,count:2,vol:'any',inds:[]},toastT=null;
+let G=null,timer=null,speed=1,cfg={years:1,count:1,vol:'any',inds:[],picks:[]},toastT=null;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1500)}
 function build(s,seed,start,y0,years){
   const r=rng(seed),L=[Math.log(s.a[0])],m=s.vol==='高'?1.35:0.7;
@@ -116,30 +117,24 @@ function build(s,seed,start,y0,years){
 }
 function showStart(){
   pause();$('md').classList.add('hide');$('st').classList.remove('hide');
-  const c=cfg,avail=[...new Set(STOCKS.filter(s=>c.vol==='any'||s.vol===c.vol).map(s=>s.ind))];
+  const c=cfg;
   $('stc').innerHTML=`<div class="logo"><svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" rx="15" fill="#1f2a44"/>
    <g stroke-width="2.5" stroke-linecap="round"><line x1="14" y1="16" x2="14" y2="42" stroke="#ff6b61"/><rect x="10.5" y="22" width="7" height="13" fill="#ff6b61" stroke="none"/>
    <line x1="26" y1="24" x2="26" y2="46" stroke="#4cc26a"/><rect x="22.5" y="29" width="7" height="12" fill="#4cc26a" stroke="none"/>
    <line x1="38" y1="12" x2="38" y2="38" stroke="#ff6b61"/><rect x="34.5" y="16" width="7" height="15" fill="#ff6b61" stroke="none"/>
    <line x1="50" y1="8" x2="50" y2="30" stroke="#ff6b61"/><rect x="46.5" y="11" width="7" height="12" fill="#ff6b61" stroke="none"/></g></svg>
    <h1>A股生存挑战</h1></div>
-  <div class="slogan">体验真实股票的刺激</div>
-  <div class="k" style="margin-bottom:14px">真实A股历史走势，只看周K线，凭感觉买卖。通关之前，没人知道你买的是谁。</div>
-  <b>模拟年限</b><div class="seg" id="sy">${[1,3].map(y=>`<button data-y="${y}" class="${c.years===y?'sel':''}">${y} 年</button>`).join('')}</div>
-  <b>股票数量</b><div class="seg" id="sc">${[1,2].map(y=>`<button data-c="${y}" class="${c.count===y?'sel':''}">${y} 只</button>`).join('')}</div>
-  <b>波动偏好</b> <span class="k">（高波动涨跌更剧烈，低波动更平稳）</span><div class="seg" id="sv">${[['any','不限'],['高','🔥 高波动'],['低','🌿 低波动']].map(([v,n])=>`<button data-v="${v}" class="${c.vol===v?'sel':''}">${n}</button>`).join('')}</div>
-  <b>行业偏好</b> <span class="k">（可选，不选则随机；最多 ${c.count} 个）</span><div class="seg" id="si">${INDS.map(([n,e])=>`<button data-n="${n}" ${avail.includes(n)?'':'disabled'} class="${c.inds.includes(n)?'sel':''}">${e} ${n}</button>`).join('')}</div>
+  <div class="slogan">选一只股票，活过这一年</div>
+  <div class="k" style="margin-bottom:10px">默认模拟 1 年。点选 1～2 张股票卡片，看看你的判断能不能跑赢它。</div>
+  <b>模拟时长</b><div class="seg" id="sy">${[1,3].map(y=>`<button data-y="${y}" class="${c.years===y?'sel':''}">${y} 年</button>`).join('')}</div>
+  <b>选择股票 <span class="k">（${c.count} 只）</span></b><div class="stock-picker" id="stocks">${STOCKS.map((s,i)=>{const picked=c.picks.includes(i),risk=s.vol==='高'?'🔥 高波动':'🌿 低波动';return `<button class="stock-card ${picked?'sel':''}" data-i="${i}"><b>${s.name}</b><small>${s.code} · ${s.ind}</small><small class="risk ${s.vol==='低'?'low':''}">${risk} · ${s.vol==='高'?'涨跌更剧烈':'相对平稳'}</small></button>`}).join('')}</div>
   <button id="go0" style="width:100%;padding:12px;font-size:16px">开始交易（Enter）</button>`;
   $('sy').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.years=+b.dataset.y;showStart()});
-  $('sc').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.count=+b.dataset.c;cfg.inds=cfg.inds.slice(-cfg.count);showStart()});
-  $('sv').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.vol=b.dataset.v;cfg.inds=cfg.inds.filter(n=>STOCKS.some(s=>s.ind===n&&(cfg.vol==='any'||s.vol===cfg.vol)));showStart()});
-  $('si').querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;
-    cfg.inds=cfg.inds.includes(n)?cfg.inds.filter(x=>x!==n):[...cfg.inds,n].slice(-cfg.count);showStart()});
+  $('stocks').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(cfg.picks.includes(i))cfg.picks=cfg.picks.filter(x=>x!==i);else if(cfg.picks.length<2)cfg.picks=[...cfg.picks,i];cfg.count=cfg.picks.length||1;showStart()});
   $('go0').onclick=newGame;
 }
 function pickStocks(){
-  const ch=[],pool=STOCKS.map((s,i)=>i).filter(i=>cfg.vol==='any'||STOCKS[i].vol===cfg.vol);
-  cfg.inds.forEach(ind=>{const cand=pool.filter(i=>STOCKS[i].ind===ind&&!ch.includes(i));if(cand.length)ch.push(shuf(cand)[0])});
+  const ch=[...cfg.picks],pool=STOCKS.map((s,i)=>i);
   while(ch.length<cfg.count)ch.push(shuf(pool.filter(i=>!ch.includes(i)))[0]);
   return shuf(ch);
 }
