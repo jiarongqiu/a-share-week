@@ -33,6 +33,7 @@ button:disabled{opacity:.3;cursor:not-allowed}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20;overflow:auto}
 .modal{background:var(--card);border-radius:14px;padding:22px;max-width:520px;width:100%}
 .modal table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}.modal td,.modal th{padding:5px 4px;border-bottom:1px solid var(--bd);text-align:right}.modal td:first-child,.modal th:first-child{text-align:left}
+.review{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:12px 0}.review h3{margin:0 0 4px}.review p{margin:4px 0}.review .quote{color:var(--mu);font-size:13px;border-left:3px solid var(--ac);padding-left:8px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:140px}
 .logo{display:flex;align-items:center;gap:12px}
 .logo h1{margin:0;font-size:28px;letter-spacing:1px}
 .slogan{font-size:17px;font-weight:600;margin:10px 0 2px;color:var(--up)}
@@ -147,7 +148,7 @@ function newGame(){
   const order=pickStocks(),years=cfg.years,y0=Math.floor(Math.random()*(6-years)),seed=Date.now()%1e6;
   const starts=order.map(()=>r2(8+Math.random()*292));
   G={day:0,t:0,off:0,cash:CASH0,order,n:order.length,years,y0,paths:order.map((o,i)=>build(STOCKS[o],seed+i*97,starts[i],y0,years)),
-    pos:order.map(()=>({sh:0,net:0,buy:0})),dayStart:CASH0,modal:false};
+    pos:order.map(()=>({sh:0,net:0,buy:0})),dayStart:CASH0,modal:false,trades:0,buyTrades:0,sellTrades:0,fees:0,peak:CASH0,maxDrawdown:0,steps:0,investedSteps:0};
   buildUI();$('pl').textContent='▶ 开盘';render();toast('点「开盘」或按空格开始');
 }
 const lab=i=>'股票'+'AB'[i];
@@ -179,7 +180,7 @@ function buy(i,n){
   if(sh<1)return toast('资金不足');
   const cost=sh*p,fee=Math.max(5,cost*FEE);
   if(cost+fee>G.cash)return toast('资金不足');
-  G.cash-=cost+fee;const o=G.pos[i];o.net+=cost+fee;o.buy+=cost+fee;o.sh+=sh;
+  G.cash-=cost+fee;const o=G.pos[i];o.net+=cost+fee;o.buy+=cost+fee;o.sh+=sh;G.trades++;G.buyTrades++;G.fees+=fee;
   toast(`买入 ${lab(i)} ${fm(sh)}股 @${p.toFixed(2)}`);render();
 }
 function sell(i,n){
@@ -189,7 +190,7 @@ function sell(i,n){
   const sh=Math.min(o.sh,Math.floor(+n*1e4/p));
   if(sh<=0)return toast('持仓不足一股');
   const amt=sh*p,fee=Math.max(5,amt*FEE)+amt*TAX;
-  o.net-=amt-fee;o.sh-=sh;G.cash+=amt-fee;if(o.sh<=0){o.sh=0;o.net=0;o.buy=0}
+  o.net-=amt-fee;o.sh-=sh;G.cash+=amt-fee;if(o.sh<=0){o.sh=0;o.net=0;o.buy=0}G.trades++;G.sellTrades++;G.fees+=fee;
   toast(`卖出 ${lab(i)} ${fm(sh)}股 @${p.toFixed(2)}`);render();
 }
 const mvAll=()=>G.pos.reduce((s,o,i)=>s+o.sh*P(i),0),total=()=>G.cash+mvAll();
@@ -226,7 +227,7 @@ function draw(i){
     c.fillStyle=lc;c.textAlign='left';c.fillText(cur.toFixed(2),PL+w+4,Math.max(pT+24,Math.min(pT+h-14,Y(cur)+4)))}
 }
 function iv(){return DAYMS/N/speed}
-function step(){G.t=Math.min(N,G.t+1);render();if(G.t>=N)dayEnd()}
+function step(){G.t=Math.min(N,G.t+1);const t=total(),mv=mvAll();G.steps++;if(mv/t>.2)G.investedSteps++;G.peak=Math.max(G.peak,t);G.maxDrawdown=Math.min(G.maxDrawdown,t/G.peak-1);render();if(G.t>=N)dayEnd()}
 function play(){if(!G||timer||G.modal)return;timer=setInterval(step,iv());$('pl').textContent='⏸ 暂停'}
 function pause(){clearInterval(timer);timer=null;if(G)$('pl').textContent='▶ 继续'}
 function toggle(){if(!G||G.modal||G.t>=N)return;timer?pause():play()}
@@ -246,18 +247,30 @@ function dayEnd(){
   $('go').onclick=()=>{$('md').classList.add('hide');G.modal=false;G.day++;G.t=0;G.off=0;G.dayStart=t;render();$('pl').textContent='▶ 开盘'};
   $('quit').onclick=()=>{$('md').classList.add('hide');G.modal=false;settle()};
 }
+function profile(ret,ew){
+  const holdRatio=G.steps?G.investedSteps/G.steps:0,feeRatio=G.fees/CASH0;
+  if(G.maxDrawdown<=-.25||holdRatio>.9&&Math.abs(ret)>0.35)return ['满仓过山车','一路尖叫、一路刺激，最后还得看你有没有系好安全带。','索罗斯：“重要的不是你对还是错，而是错时损失多少。”'];
+  if(G.trades>=12||feeRatio>.02)return ['手续费赞助商','市场还没给你答案，手续费已经先给你发账单了。','查理·芒格：“避免愚蠢，比追求聪明更重要。”'];
+  if(holdRatio<.25&&ret<ew-.05)return ['场外观众','你完整看完了比赛，唯一的问题是没有买票进场。','段永平：“不懂不做。”'];
+  if(ret<ew-.08)return ['山顶接盘侠','你总在全场最热闹时入场，可惜烟花散得很快。','巴菲特：“别人贪婪时恐惧，别人恐惧时贪婪。”'];
+  if(G.trades>=6&&ret>ew+.03)return ['波段魔法师','几次买卖都踩中了节奏，像在市场鼓点里跳舞。','查理·芒格：“反过来想，总是反过来想。”'];
+  if(ret>ew+.05&&ret>0)return ['追风少年','风一吹你就起跑，这次不仅追上了，还跑在了前面。','索罗斯：“市场总是以某种方式扭曲现实。”'];
+  if(ret>0&&G.maxDrawdown<-.12)return ['黄金矿工','别人在恐慌时丢掉了金子，你却把它挖了回来。','段永平：“投资就是拥有一家公司的一部分。”'];
+  return ['穿越牛熊','市场上上下下，你像坐长途车一样，颠簸但一直没下车。','巴菲特：“我们最喜欢的持有期限是永远。”'];
+}
 function settle(){
   G.t=N;G.modal=true;G.off=0;render();
   const t=total(),ret=t/CASH0-1,n=G.day+1,hold=G.paths.map(p=>p[G.day][N]/p[0][0]-1),y1=2019+G.y0,y2=2018+G.y0+n;
-  const ew=hold.reduce((s,v)=>s+v,0)/G.n,rank=ret>=0.15?'🏆 股神附体':ret>=0.05?'👍 稳健老手':ret>=0?'🙂 小有所获':ret>=-0.05?'😅 手续费教育':'💸 韭菜毕业';
-  const rows=G.order.map((o,i)=>{const s=STOCKS[o];
-    return `<tr><td>${lab(i)} = ${s.name}（${s.code}）</td><td class="${hold[i]>=0?'up':'dn'}">${sg((hold[i]*100).toFixed(1))}%</td></tr>`}).join('');
+  const ew=hold.reduce((s,v)=>s+v,0)/G.n,rank=ret>=0.15?'🏆 股神附体':ret>=0.05?'👍 稳健老手':ret>=0?'🙂 小有所获':ret>=-0.05?'😅 手续费教育':'💸 韭菜毕业',p=profile(ret,ew);
+  const rows=G.order.map((o,i)=>{const s=STOCKS[o];return `<tr><td>${lab(i)} = ${s.name}（${s.code}）</td><td class="${hold[i]>=0?'up':'dn'}">${sg((hold[i]*100).toFixed(1))}%</td></tr>`}).join('');
   $('mc').innerHTML=`<h2 style="margin:0">成绩结算</h2>
   <p style="font-size:26px;margin:8px 0" class="${ret>=0?'up':'dn'}"><b>${sg((ret*100).toFixed(2))}%</b> · ${fm(t)} 元</p>
-  <p>评价：${rank}（全程拿着不动：${sg((ew*100).toFixed(1))}%）</p>
+  <div class="review"><h3>本局称号：${p[0]}</h3><p>${p[1]}</p><p class="quote">大师点评：${p[2]}</p></div>
+  <p>股票平均收益：${sg((ew*100).toFixed(1))}%　·　你的超额收益：${sg(((ret-ew)*100).toFixed(1))}%</p>
+  <p>交易 ${G.trades} 次　·　手续费 ${fm(G.fees)} 元　·　最大回撤 ${sg((G.maxDrawdown*100).toFixed(1))}%</p>
   <table><tr><th>身份揭晓（${y1}~${y2}年）</th><th>期间涨跌</th></tr>${rows}</table>
-  <button id="again">再来一局（Enter）</button>`;
-  $('md').classList.remove('hide');$('again').onclick=showStart;
+  <div class="actions"><button id="next">继续下一局</button><button class="g" id="again">重新开始</button></div>`;
+  $('md').classList.remove('hide');$('next').onclick=()=>newGame();$('again').onclick=showStart;
 }
 $('pl').onclick=toggle;
 $('sp').onclick=()=>setSpeed(speed%3+1);
