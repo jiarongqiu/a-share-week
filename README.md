@@ -1,4 +1,6 @@
-# A股模拟器
+# A-Share-Survival
+
+## A股生存挑战
 
 A single-file browser game for practicing A-share trading with weekly historical-style price movements.
 
