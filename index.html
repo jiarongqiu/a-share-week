@@ -33,7 +33,7 @@ button:disabled{opacity:.3;cursor:not-allowed}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20;overflow:auto}
 .modal{background:var(--card);border-radius:14px;padding:22px;max-width:520px;width:100%}
 .modal table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}.modal td,.modal th{padding:5px 4px;border-bottom:1px solid var(--bd);text-align:right}.modal td:first-child,.modal th:first-child{text-align:left}
-.review{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:12px 0}.review h3{margin:0 0 4px}.review p{margin:4px 0}.review .quote{color:var(--mu);font-size:13px;border-left:3px solid var(--ac);padding-left:8px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:140px}
+.review{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0;text-align:center}.review h3{margin:0 0 6px;font-size:22px}.review p{margin:5px 0}.review .quote{color:var(--mu);font-size:13px;border-left:3px solid var(--ac);padding-left:8px;text-align:left}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:140px}.result{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:10px 0}.result b{font-size:20px}
 .logo{display:flex;align-items:center;gap:12px}
 .logo h1{margin:0;font-size:28px;letter-spacing:1px}
 .slogan{font-size:17px;font-weight:600;margin:10px 0 2px;color:var(--up)}
@@ -143,12 +143,13 @@ function pickStocks(){
   while(ch.length<cfg.count)ch.push(shuf(pool.filter(i=>!ch.includes(i)))[0]);
   return shuf(ch);
 }
-function newGame(){
+function newGame(carry=false){
   pause();$('md').classList.add('hide');$('st').classList.add('hide');
   const order=pickStocks(),years=cfg.years,y0=Math.floor(Math.random()*(6-years)),seed=Date.now()%1e6;
   const starts=order.map(()=>r2(8+Math.random()*292));
-  G={day:0,t:0,off:0,cash:CASH0,order,n:order.length,years,y0,paths:order.map((o,i)=>build(STOCKS[o],seed+i*97,starts[i],y0,years)),
-    pos:order.map(()=>({sh:0,net:0,buy:0})),dayStart:CASH0,modal:false,trades:0,buyTrades:0,sellTrades:0,fees:0,peak:CASH0,maxDrawdown:0,steps:0,investedSteps:0};
+  const startCash=carry?total():CASH0;
+  G={day:0,t:0,off:0,cash:startCash,order,n:order.length,years,y0,startCash,paths:order.map((o,i)=>build(STOCKS[o],seed+i*97,starts[i],y0,years)),
+    pos:order.map(()=>({sh:0,net:0,buy:0})),dayStart:startCash,modal:false,trades:0,buyTrades:0,sellTrades:0,fees:0,peak:startCash,maxDrawdown:0,steps:0,investedSteps:0};
   buildUI();$('pl').textContent='▶ 开盘';render();toast('点「开盘」或按空格开始');
 }
 const lab=i=>'股票'+'AB'[i];
@@ -195,7 +196,7 @@ function sell(i,n){
 }
 const mvAll=()=>G.pos.reduce((s,o,i)=>s+o.sh*P(i),0),total=()=>G.cash+mvAll();
 function render(){
-  const t=total(),ret=t/CASH0-1;
+  const t=total(),ret=t/G.startCash-1;
   $('day').textContent=G.day+1;$('yrs').textContent=G.years;const mo=Math.min(12,Math.ceil(wkNo()*12/52));$('cal').textContent=mo+' 月';
   $('tot').textContent=fm(t);const re=$('ret');re.textContent=sg((ret*100).toFixed(2))+'%';re.className='v '+(ret>=0?'up':'dn');
   $('cash').textContent=fm(mvAll())+' ('+(mvAll()/t*100).toFixed(0)+'%)';
@@ -239,7 +240,7 @@ function dayEnd(){
   const rows=G.order.map((o,i)=>{const ch=P(i)/PC(i)-1;return `<tr><td>${lab(i)}（${STOCKS[o].ind}）</td><td>${P(i).toFixed(2)}</td><td class="${ch>=0?'up':'dn'}">${sg((ch*100).toFixed(2))}%</td></tr>`}).join('');
   const dd=t-G.dayStart;
   $('mc').innerHTML=`<h2 style="margin:0">第 ${G.day+1} 年收盘</h2>
-  <p>本年盈亏：<b class="${dd>=0?'up':'dn'}">${sg(fm(dd))} 元</b>　总资产 ${fm(t)} 元（累计 ${sg(((t/CASH0-1)*100).toFixed(2))}%）</p>
+  <p>本年盈亏：<b class="${dd>=0?'up':'dn'}">${sg(fm(dd))} 元</b>　总资产 ${fm(t)} 元（本局 ${sg(((t/G.startCash-1)*100).toFixed(2))}%）</p>
   <table><tr><th>股票</th><th>年末价</th><th>年内涨跌</th></tr>${rows}</table>
   <p class="k">还剩 ${G.years-1-G.day} 年，是否继续？</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">继续第 ${G.day+2} 年 ➜（Enter）</button><button class="g" id="quit">现在结算离场</button></div>`;
@@ -250,7 +251,7 @@ function dayEnd(){
 function profile(ret,ew){
   const holdRatio=G.steps?G.investedSteps/G.steps:0,feeRatio=G.fees/CASH0;
   if(G.maxDrawdown<=-.25||holdRatio>.9&&Math.abs(ret)>0.35)return ['满仓过山车','一路尖叫、一路刺激，最后还得看你有没有系好安全带。','索罗斯：“重要的不是你对还是错，而是错时损失多少。”'];
-  if(G.trades>=12||feeRatio>.02)return ['手续费赞助商','市场还没给你答案，手续费已经先给你发账单了。','查理·芒格：“避免愚蠢，比追求聪明更重要。”'];
+  if(G.trades>=12||G.fees>G.startCash*.02)return ['手续费赞助商','市场还没给你答案，手续费已经先给你发账单了。','查理·芒格：“避免愚蠢，比追求聪明更重要。”'];
   if(holdRatio<.25&&ret<ew-.05)return ['场外观众','你完整看完了比赛，唯一的问题是没有买票进场。','段永平：“不懂不做。”'];
   if(ret<ew-.08)return ['山顶接盘侠','你总在全场最热闹时入场，可惜烟花散得很快。','巴菲特：“别人贪婪时恐惧，别人恐惧时贪婪。”'];
   if(G.trades>=6&&ret>ew+.03)return ['波段魔法师','几次买卖都踩中了节奏，像在市场鼓点里跳舞。','查理·芒格：“反过来想，总是反过来想。”'];
@@ -260,17 +261,15 @@ function profile(ret,ew){
 }
 function settle(){
   G.t=N;G.modal=true;G.off=0;render();
-  const t=total(),ret=t/CASH0-1,n=G.day+1,hold=G.paths.map(p=>p[G.day][N]/p[0][0]-1),y1=2019+G.y0,y2=2018+G.y0+n;
+  const t=total(),ret=t/G.startCash-1,n=G.day+1,hold=G.paths.map(p=>p[G.day][N]/p[0][0]-1),y1=2019+G.y0,y2=2018+G.y0+n;
   const ew=hold.reduce((s,v)=>s+v,0)/G.n,rank=ret>=0.15?'🏆 股神附体':ret>=0.05?'👍 稳健老手':ret>=0?'🙂 小有所获':ret>=-0.05?'😅 手续费教育':'💸 韭菜毕业',p=profile(ret,ew);
   const rows=G.order.map((o,i)=>{const s=STOCKS[o];return `<tr><td>${lab(i)} = ${s.name}（${s.code}）</td><td class="${hold[i]>=0?'up':'dn'}">${sg((hold[i]*100).toFixed(1))}%</td></tr>`}).join('');
-  $('mc').innerHTML=`<h2 style="margin:0">成绩结算</h2>
-  <p style="font-size:26px;margin:8px 0" class="${ret>=0?'up':'dn'}"><b>${sg((ret*100).toFixed(2))}%</b> · ${fm(t)} 元</p>
-  <div class="review"><h3>本局称号：${p[0]}</h3><p>${p[1]}</p><p class="quote">大师点评：${p[2]}</p></div>
-  <p>股票平均收益：${sg((ew*100).toFixed(1))}%　·　你的超额收益：${sg(((ret-ew)*100).toFixed(1))}%</p>
-  <p>交易 ${G.trades} 次　·　手续费 ${fm(G.fees)} 元　·　最大回撤 ${sg((G.maxDrawdown*100).toFixed(1))}%</p>
-  <table><tr><th>身份揭晓（${y1}~${y2}年）</th><th>期间涨跌</th></tr>${rows}</table>
-  <div class="actions"><button id="next">继续下一局</button><button class="g" id="again">重新开始</button></div>`;
-  $('md').classList.remove('hide');$('next').onclick=()=>newGame();$('again').onclick=showStart;
+  $('mc').innerHTML=`<h2 style="margin:0">这一局，${p[0]}</h2>
+  <div class="result"><span>你的收益 <b class="${ret>=0?'up':'dn'}">${sg((ret*100).toFixed(1))}%</b></span><span>股票平均 <b>${sg((ew*100).toFixed(1))}%</b></span></div>
+  <div class="review"><h3>${p[0]}</h3><p>${p[1]}</p><p class="quote">${p[2]}</p></div>
+  <p class="k">股票换一批，带着 ${fm(t)} 元继续玩？</p>
+  <div class="actions"><button id="next">继续 · 换一批股票</button><button class="g" id="again">重新开始 · 回到100万</button></div>`;
+  $('md').classList.remove('hide');$('next').onclick=()=>newGame(true);$('again').onclick=showStart;
 }
 $('pl').onclick=toggle;
 $('sp').onclick=()=>setSpeed(speed%3+1);
