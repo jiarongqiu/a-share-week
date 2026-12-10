@@ -140,13 +140,15 @@ function pickStocks(){
 }
 function newGame(carry=false){
   pause();$('md').classList.add('hide');$('st').classList.add('hide');
-  const order=pickStocks(),years=1,y0=Math.floor(Math.random()*(6-years)),seed=Date.now()%1e6;
-  if(!order.length)order.push(0);
-  const starts=order.map(()=>r2(8+Math.random()*292));
-  const startCash=carry?total():CASH0;
-  G={day:0,t:0,off:0,cash:startCash,order,n:order.length,years,y0,startCash,paths:order.map((o,i)=>build(STOCKS[o],seed+i*97,starts[i],y0,years)),
-    pos:order.map(()=>({sh:0,net:0,buy:0})),dayStart:startCash,modal:false,trades:0,buyTrades:0,sellTrades:0,fees:0,peak:startCash,maxDrawdown:0,steps:0,investedSteps:0};
-  buildUI();$('pl').textContent='▶ 开盘';render();toast('点「开盘」或按空格开始');
+  try{
+    const order=pickStocks(),years=1,y0=Math.floor(Math.random()*5),seed=Date.now()%1e6;
+    if(!order.length)order.push(0);
+    const starts=order.map(()=>r2(8+Math.random()*292));
+    const startCash=carry?total():CASH0;
+    G={day:0,t:0,off:0,cash:startCash,order,n:order.length,years,y0,startCash,paths:order.map((o,i)=>build(STOCKS[o],seed+i*97,starts[i],y0,years)),
+      pos:order.map(()=>({sh:0,net:0,buy:0})),dayStart:startCash,modal:false,trades:0,buyTrades:0,sellTrades:0,fees:0,peak:startCash,maxDrawdown:0,steps:0,investedSteps:0};
+    buildUI();$('pl').textContent='▶ 开盘';render();toast('点「开盘」或按空格开始');
+  }catch(err){console.error(err);G=null;$('st').classList.remove('hide');toast('开盘失败，请重新选择行业');}
 }
 const lab=i=>'股票'+'AB'[i];
 const arr=i=>G.paths[i][G.day],P=i=>arr(i)[G.t],PC=i=>arr(i)[0];
