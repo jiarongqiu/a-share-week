@@ -118,23 +118,27 @@ function build(s,seed,start,y0,years){
 }
 function showStart(){
   pause();$('md').classList.add('hide');$('st').classList.remove('hide');
-  const c=cfg;if(!c.deck||c.deck.length!==STOCKS.length)c.deck=shuf(STOCKS.map((_,i)=>i));
+  const c=cfg,inds=[...new Set(STOCKS.map(s=>s.ind))];
   $('stc').innerHTML=`<div class="logo"><svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" rx="15" fill="#1f2a44"/>
    <g stroke-width="2.5" stroke-linecap="round"><line x1="14" y1="16" x2="14" y2="42" stroke="#ff6b61"/><rect x="10.5" y="22" width="7" height="13" fill="#ff6b61" stroke="none"/>
    <line x1="26" y1="24" x2="26" y2="46" stroke="#4cc26a"/><rect x="22.5" y="29" width="7" height="12" fill="#4cc26a" stroke="none"/>
    <line x1="38" y1="12" x2="38" y2="38" stroke="#ff6b61"/><rect x="34.5" y="16" width="7" height="15" fill="#ff6b61" stroke="none"/>
    <line x1="50" y1="8" x2="50" y2="30" stroke="#ff6b61"/><rect x="46.5" y="11" width="7" height="12" fill="#ff6b61" stroke="none"/></g></svg>
    <h1>A股生存挑战</h1></div>
-  <div class="slogan">打开宝箱，活过这一年</div>
-  <div class="k" style="margin-bottom:10px">挑选 1～2 个未知标的。股票身份暂不公开，直到结算时才会揭晓。</div>
-  <b>选择宝箱 <span class="k">（已选 ${c.count} 个）</span></b><div class="stock-picker" id="stocks">${c.deck.map((i,n)=>{const picked=c.picks.includes(i);return `<button class="stock-card ${picked?'sel':''}" data-i="${i}" aria-label="${picked?'已选择':'未知股票宝箱'} ${n+1}"><span class="card-inner"><span class="card-face card-front"><span class="chest">🧰</span><small>未知标的 ${String.fromCharCode(65+n)}</small></span><span class="card-face card-back"><b>宝箱已锁定</b><small>结算时揭晓身份</small></span></span></button>`}).join('')}</div>
+  <div class="slogan">选一个方向，活过这一年</div>
+  <div class="k" style="margin-bottom:10px">股票身份暂不公开。选择行业和波动偏好，具体标的会在结算时揭晓。</div>
+  <b>股票数量</b><div class="seg" id="sc">${[1,2].map(n=>`<button data-c="${n}" class="${c.count===n?'sel':''}">${n} 只</button>`).join('')}</div>
+  <b>行业偏好</b><div class="seg" id="si">${inds.map(n=>`<button data-n="${n}" class="${c.inds.includes(n)?'sel':''}">${n}</button>`).join('')}</div>
+  <b>波动偏好</b><div class="seg" id="sv">${[['any','不限'],['高','高波动'],['低','低波动']].map(([v,n])=>`<button data-v="${v}" class="${c.vol===v?'sel':''}">${n}</button>`).join('')}</div>
   <button id="go0" style="width:100%;padding:12px;font-size:16px">开始交易（Enter）</button>`;
-  $('stocks').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(cfg.picks.includes(i))cfg.picks=cfg.picks.filter(x=>x!==i);else if(cfg.picks.length<2)cfg.picks=[...cfg.picks,i];cfg.count=cfg.picks.length||1;showStart()});
+  $('sc').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.count=+b.dataset.c;cfg.inds=cfg.inds.slice(0,cfg.count);showStart()});
+  $('si').querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;cfg.inds=cfg.inds.includes(n)?cfg.inds.filter(x=>x!==n):[...cfg.inds,n].slice(-cfg.count);showStart()});
+  $('sv').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.vol=b.dataset.v;showStart()});
   $('go0').onclick=newGame;
 }
 function pickStocks(){
-  const ch=[...cfg.picks],pool=STOCKS.map((s,i)=>i);
-  while(ch.length<cfg.count)ch.push(shuf(pool.filter(i=>!ch.includes(i)))[0]);
+  const ch=[],pool=STOCKS.map((s,i)=>i).filter(i=>(cfg.vol==='any'||STOCKS[i].vol===cfg.vol)&&(!cfg.inds.length||cfg.inds.includes(STOCKS[i].ind))),backup=STOCKS.map((s,i)=>i).filter(i=>cfg.vol==='any'||STOCKS[i].vol===cfg.vol);
+  while(ch.length<cfg.count){const source=pool.filter(i=>!ch.includes(i)).length?pool:backup,available=source.filter(i=>!ch.includes(i));if(!available.length)break;ch.push(shuf(available)[0])}
   return shuf(ch);
 }
 function newGame(carry=false){
