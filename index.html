@@ -126,19 +126,16 @@ function showStart(){
    <line x1="50" y1="8" x2="50" y2="30" stroke="#ff6b61"/><rect x="46.5" y="11" width="7" height="12" fill="#ff6b61" stroke="none"/></g></svg>
    <h1>A股生存挑战</h1></div>
   <div class="slogan">选一个方向，活过这一年</div>
-  <div class="k" style="margin-bottom:10px">股票身份暂不公开。选择行业和波动偏好，具体标的会在结算时揭晓。</div>
-  <b>股票数量</b><div class="seg" id="sc">${[1,2].map(n=>`<button data-c="${n}" class="${c.count===n?'sel':''}">${n} 只</button>`).join('')}</div>
-  <b>行业偏好</b><div class="seg" id="si">${inds.map(n=>`<button data-n="${n}" class="${c.inds.includes(n)?'sel':''}">${n}</button>`).join('')}</div>
-  <b>波动偏好</b><div class="seg" id="sv">${[['any','不限'],['高','高波动'],['低','低波动']].map(([v,n])=>`<button data-v="${v}" class="${c.vol===v?'sel':''}">${n}</button>`).join('')}</div>
+  <div class="k" style="margin-bottom:10px">股票身份暂不公开。选一个行业随机抽 1 只；选两个行业各抽 1 只。</div>
+  <b>选择行业 <span class="k">（最多两个）</span></b><div class="seg" id="si">${inds.map(n=>`<button data-n="${n}" class="${c.inds.includes(n)?'sel':''}">${n}</button>`).join('')}</div>
   <button id="go0" style="width:100%;padding:12px;font-size:16px">开始交易（Enter）</button>`;
-  $('sc').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.count=+b.dataset.c;cfg.inds=cfg.inds.slice(0,cfg.count);showStart()});
-  $('si').querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;cfg.inds=cfg.inds.includes(n)?cfg.inds.filter(x=>x!==n):[...cfg.inds,n].slice(-cfg.count);showStart()});
-  $('sv').querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.vol=b.dataset.v;showStart()});
+  $('si').querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;cfg.inds=cfg.inds.includes(n)?cfg.inds.filter(x=>x!==n):[...cfg.inds,n].slice(-2);cfg.count=cfg.inds.length===2?2:1;showStart()});
   $('go0').onclick=newGame;
 }
 function pickStocks(){
-  const ch=[],pool=STOCKS.map((s,i)=>i).filter(i=>(cfg.vol==='any'||STOCKS[i].vol===cfg.vol)&&(!cfg.inds.length||cfg.inds.includes(STOCKS[i].ind))),backup=STOCKS.map((s,i)=>i).filter(i=>cfg.vol==='any'||STOCKS[i].vol===cfg.vol);
-  while(ch.length<cfg.count){const source=pool.filter(i=>!ch.includes(i)).length?pool:backup,available=source.filter(i=>!ch.includes(i));if(!available.length)break;ch.push(shuf(available)[0])}
+  const ch=[];
+  if(cfg.inds.length){cfg.inds.forEach(ind=>{const pool=STOCKS.map((s,i)=>i).filter(i=>STOCKS[i].ind===ind);if(pool.length)ch.push(shuf(pool)[0])})}
+  if(!ch.length)ch.push(shuf(STOCKS.map((s,i)=>i))[0]);
   return shuf(ch);
 }
 function newGame(carry=false){
