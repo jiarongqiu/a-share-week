@@ -133,14 +133,14 @@ function showStart(){
   $('go0').onclick=newGame;
 }
 function pickStocks(){
-  const ch=[];
+  const ch=[],count=cfg.inds.length===2?2:1;
   if(cfg.inds.length){cfg.inds.forEach(ind=>{const pool=STOCKS.map((s,i)=>i).filter(i=>STOCKS[i].ind===ind);if(pool.length)ch.push(shuf(pool)[0])})}
   if(!ch.length)ch.push(shuf(STOCKS.map((s,i)=>i))[0]);
-  return shuf(ch);
+  return shuf(ch.slice(0,count));
 }
 function newGame(carry=false){
   pause();$('md').classList.add('hide');$('st').classList.add('hide');
-  const order=pickStocks(),years=cfg.years,y0=Math.floor(Math.random()*(6-years)),seed=Date.now()%1e6;
+  const order=pickStocks(),years=1,y0=Math.floor(Math.random()*(6-years)),seed=Date.now()%1e6;
   const starts=order.map(()=>r2(8+Math.random()*292));
   const startCash=carry?total():CASH0;
   G={day:0,t:0,off:0,cash:startCash,order,n:order.length,years,y0,startCash,paths:order.map((o,i)=>build(STOCKS[o],seed+i*97,starts[i],y0,years)),
