@@ -130,7 +130,7 @@ function showStart(){
   <b>选择行业 <span class="k">（最多两个）</span></b><div class="seg" id="si">${inds.map(n=>`<button data-n="${n}" class="${c.inds.includes(n)?'sel':''}">${n}</button>`).join('')}</div>
   <button id="go0" style="width:100%;padding:12px;font-size:16px">开始交易（Enter）</button>`;
   $('si').querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;cfg.inds=cfg.inds.includes(n)?cfg.inds.filter(x=>x!==n):[...cfg.inds,n].slice(-2);cfg.count=cfg.inds.length===2?2:1;showStart()});
-  $('go0').onclick=newGame;
+  $('go0').onclick=()=>newGame();
 }
 function pickStocks(){
   const ch=[],count=cfg.inds.length===2?2:1,all=STOCKS.map((s,i)=>i);
