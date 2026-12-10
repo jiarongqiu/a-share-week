@@ -251,7 +251,7 @@ function profile(ret,ew){
   if(G.maxDrawdown<=-.25||holdRatio>.9&&Math.abs(ret)>0.35)return ['满仓过山车','一路尖叫、一路刺激，最后还得看你有没有系好安全带。','索罗斯：“重要的不是你对还是错，而是错时损失多少。”'];
   if(G.trades>=12||G.fees>G.startCash*.02)return ['手续费赞助商','市场还没给你答案，手续费已经先给你发账单了。','查理·芒格：“避免愚蠢，比追求聪明更重要。”'];
   if(holdRatio<.25&&ret<ew-.05)return ['场外观众','你完整看完了比赛，唯一的问题是没有买票进场。','段永平：“不懂不做。”'];
-  if(ret<ew-.08)return ['山顶接盘侠','你总在全场最热闹时入场，可惜烟花散得很快。','巴菲特：“别人贪婪时恐惧，别人恐惧时贪婪。”'];
+  if(ret<ew-.08)return ['追高接盘侠',`你的收益比两只股票平均少 ${((ew-ret)*100).toFixed(1)} 个百分点，买入节奏明显落后于持有。`,'巴菲特：“别人贪婪时恐惧，别人恐惧时贪婪。”'];
   if(G.trades>=6&&ret>ew+.03)return ['波段魔法师','几次买卖都踩中了节奏，像在市场鼓点里跳舞。','查理·芒格：“反过来想，总是反过来想。”'];
   if(ret>ew+.05&&ret>0)return ['追风少年','风一吹你就起跑，这次不仅追上了，还跑在了前面。','索罗斯：“市场总是以某种方式扭曲现实。”'];
   if(ret>0&&G.maxDrawdown<-.12)return ['黄金矿工','别人在恐慌时丢掉了金子，你却把它挖了回来。','段永平：“投资就是拥有一家公司的一部分。”'];
@@ -261,7 +261,7 @@ function settle(){
   G.t=N;G.modal=true;G.off=0;render();
   const t=total(),ret=t/G.startCash-1,n=G.day+1,hold=G.paths.map(p=>p[G.day][N]/p[0][0]-1),y1=2019+G.y0,y2=2018+G.y0+n;
   const ew=hold.reduce((s,v)=>s+v,0)/G.n,rank=ret>=0.15?'🏆 股神附体':ret>=0.05?'👍 稳健老手':ret>=0?'🙂 小有所获':ret>=-0.05?'😅 手续费教育':'💸 韭菜毕业',p=profile(ret,ew);
-  const rows=G.order.map((o,i)=>{const s=STOCKS[o];return `<tr><td>${lab(i)} = ${s.name}（${s.code}）</td><td class="${hold[i]>=0?'up':'dn'}">${sg((hold[i]*100).toFixed(1))}%</td></tr>`}).join('');
+  const rows=G.order.map((o,i)=>{const s=STOCKS[o];return `<tr><td>${lab(i)} = ${s.name}（${s.code}）<span class="k">· ${y1}—${y2}年</span></td><td class="${hold[i]>=0?'up':'dn'}">${sg((hold[i]*100).toFixed(1))}%</td></tr>`}).join('');
   $('mc').innerHTML=`<h2 style="margin:0">这一局，${p[0]}</h2>
   <div class="result"><span>你的收益 <b class="${ret>=0?'up':'dn'}">${sg((ret*100).toFixed(1))}%</b></span><span>股票平均 <b>${sg((ew*100).toFixed(1))}%</b></span></div>
   <div class="review"><h3>${p[0]}</h3><p>${p[1]}</p><p class="quote">${p[2]}</p></div>
