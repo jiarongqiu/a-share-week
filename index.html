@@ -32,6 +32,7 @@ button.mini{padding:1px 8px;font-size:12px}
 button:disabled{opacity:.3;cursor:not-allowed}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20;overflow:auto}
 .modal{background:var(--card);border-radius:14px;padding:22px;max-width:520px;width:100%}
+#md .modal{max-width:680px}
 .modal table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}.modal td,.modal th{padding:5px 4px;border-bottom:1px solid var(--bd);text-align:right}.modal td:first-child,.modal th:first-child{text-align:left}
 .review{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0;text-align:center}.review h3{margin:0 0 6px;font-size:22px}.review p{margin:5px 0}.review .quote{color:var(--mu);font-size:13px;border-left:3px solid var(--ac);padding-left:8px;text-align:left}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:140px}.result{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:10px 0}.result b{font-size:20px}
 .logo{display:flex;align-items:center;gap:12px}
@@ -60,7 +61,7 @@ kbd{font:12px monospace;border:1px solid var(--bd);border-radius:4px;padding:0 4
 </style></head><body><div class="wrap">
 <div class="bar">
  <span class="brand">📈 A股生存挑战</span>
- <span class="time"><b>第 <span id="cal"></span></b><span class="k">/ 共 12 个月</span></span>
+ <span class="time"><b>第 <span id="cal"></span></b></span>
  <div class="stats">
   <div class="stat"><span class="k">总资产</span><span class="v" id="tot"></span></div>
   <div class="stat"><span class="k">总收益</span><span class="v" id="ret"></span></div>
@@ -156,7 +157,7 @@ const wkNo=()=>Math.min(52,Math.floor(G.t/SUB)+1);
 const slotsN=()=>Math.min(WIN,52*(G.day+1)),maxOff=()=>Math.max(0,52*(G.day+1)-slotsN());
 function buildUI(){
   $('rows').innerHTML=G.order.map((o,i)=>`<div class="row"><div>
-   <div class="rh"><b>${lab(i)}</b><span class="ind">${STOCKS[o].ind}</span><span class="ind">${STOCKS[o].vol}波动</span><span class="p" id="p${i}"></span><span id="c${i}"></span><button class="g mini hide" id="bk${i}">↩ 最新</button></div>
+   <div class="rh"><b>${lab(i)}</b><span class="ind">${STOCKS[o].ind}</span><span class="p" id="p${i}"></span><span id="c${i}"></span><button class="g mini hide" id="bk${i}">↩ 最新</button></div>
    <div class="st" id="s${i}"></div>
    <canvas id="cv${i}" width="1000" height="330"></canvas></div>
    <div class="bt"><div class="k up">买入</div><div class="k dn">卖出</div>
@@ -200,7 +201,7 @@ function render(){
   $('cash').textContent=fm(mvAll())+' ('+(mvAll()/t*100).toFixed(0)+'%)';
   G.order.forEach((o,i)=>{const p=P(i),ch=p/PC(i)-1,cu=p/G.paths[i][0][0]-1,ps=G.pos[i],pl=ps.sh?ps.sh*p-ps.net:0,c=pl>=0?'up':'dn';
     $('p'+i).innerHTML=`<span class="${ch>=0?'up':'dn'}">${p.toFixed(2)}</span>`;
-    $('c'+i).innerHTML=`<span class="${cu>=0?'up':'dn'}">累计 ${sg((cu*100).toFixed(1))}%</span> <span class="${ch>=0?'up':'dn'}">本年 ${sg((ch*100).toFixed(1))}%</span>`;
+    $('c'+i).innerHTML=`<span class="${ch>=0?'up':'dn'}">期间 ${sg((ch*100).toFixed(1))}%</span>`;
     $('s'+i).innerHTML=ps.sh?`<span>仓位 <b>${(ps.sh*p/t*100).toFixed(0)}%</b></span><span>市值 <b>${w$(ps.sh*p)}万</b></span><span>成本价 <b>${(ps.net/ps.sh).toFixed(2)}</b></span><span>累计盈亏 <b class="${c}">${sg(w$(pl))}万 (${sg((pl/ps.buy*100).toFixed(1))}%)</b></span>`:'<span>空仓</span>';
     $('bk'+i).classList.toggle('hide',G.off===0);
     draw(i)});
@@ -262,9 +263,11 @@ function settle(){
   G.t=N;G.modal=true;G.off=0;render();
   const t=total(),ret=t/G.startCash-1,n=G.day+1,hold=G.paths.map(p=>p[G.day][N]/p[0][0]-1),y1=2019+G.y0,y2=2018+G.y0+n;
   const ew=hold.reduce((s,v)=>s+v,0)/G.n,rank=ret>=0.15?'🏆 股神附体':ret>=0.05?'👍 稳健老手':ret>=0?'🙂 小有所获':ret>=-0.05?'😅 手续费教育':'💸 韭菜毕业',p=profile(ret,ew);
-  const rows=G.order.map((o,i)=>{const s=STOCKS[o];return `<tr><td>${lab(i)} = ${s.name}（${s.code}）<span class="k">· ${y1}—${y2}年</span></td><td class="${hold[i]>=0?'up':'dn'}">${sg((hold[i]*100).toFixed(1))}%</td></tr>`}).join('');
+  const period=y1===y2?`${y1}年`:`${y1}—${y2}年`;
+  const rows=G.order.map((o,i)=>{const s=STOCKS[o];return `<tr><td>${lab(i)} = ${s.name}（${s.code}）</td><td>${period}</td><td class="${hold[i]>=0?'up':'dn'}">${sg((hold[i]*100).toFixed(1))}%</td></tr>`}).join('');
   $('mc').innerHTML=`<h2 style="margin:0">这一局，${p[0]}</h2>
   <div class="result"><span>你的收益 <b class="${ret>=0?'up':'dn'}">${sg((ret*100).toFixed(1))}%</b></span><span>股票平均 <b>${sg((ew*100).toFixed(1))}%</b></span></div>
+  <table><thead><tr><th>股票</th><th>模拟区间</th><th>区间涨幅</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="review"><h3>${p[0]}</h3><p>${p[1]}</p><p class="quote">${p[2]}</p></div>
   <p class="k">股票换一批，带着 ${fm(t)} 元继续玩？</p>
   <div class="actions"><button id="next">继续 · 换一批股票</button><button class="g" id="again">重新开始 · 回到100万</button></div>`;
